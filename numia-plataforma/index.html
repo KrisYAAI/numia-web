@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUMIA — Plataforma Educativa de Matemáticas (1.º a 6.º Semestre)</title>
+  <script src="./assets/Vendor/tailwindcss.js"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">  
+<link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="numia-app-root"></div>
+  <!-- Carga modular compatible tanto con doble clic directo (file:///) como con Live Server y Netlify -->
+  <script src="js/data/curriculum.js"></script>
+  <script src="./js/data/curriculumAdvanced.js"></script>
+  <script src="js/services/storage.js"></script>
+  <script src="js/engine/evaluator.js"></script>
+  <script src="js/services/audio.js"></script>
+  <script src="js/components/lab.js"></script>
+  <script src="./js/components/mascot.js"></script>
+  <script src="./js/components/challenge-hearts.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
