@@ -50,7 +50,8 @@ const appSession = {
   fnC: 3,
 
   // Estado de Evaluación Diagnóstica Calibrada
-  diagSemester: 5,
+  diagSemester: 1,
+  mobileMenuOpen: false,
   diagGroup: '',
   diagQuestions: [],
   diagStarted: false,
@@ -116,9 +117,11 @@ function renderToast() {
       ? 'bg-amber-500 text-white'
       : 'bg-purple-800 text-white';
   container.innerHTML = `
-    <div class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl ${bg} text-sm font-semibold flex items-center gap-2.5 view-animate">
-      <span>✦</span>
-      <span>${appSession.toastMessage}</span>
+    <div class="fixed top-20 right-4 left-4 sm:left-auto z-50 pointer-events-none flex justify-end">
+      <div class="pointer-events-auto max-w-sm px-4 py-3 rounded-xl shadow-xl ${bg} text-xs sm:text-sm font-semibold flex items-center gap-2.5 view-animate">
+        <span>✦</span>
+        <span>${appSession.toastMessage}</span>
+      </div>
     </div>
   `;
 }
@@ -159,9 +162,9 @@ function checkAndUnlockBadges() {
 
 function getLogoHtml(sizeClass = 'w-10 h-10') {
   if (appSession.state.customLogoDataUrl) {
-    return `<img src="${appSession.state.customLogoDataUrl}" alt="Logotipo NUMIA" class="${sizeClass} rounded-xl object-contain bg-white/10 p-0.5" />`;
+    return `<img src="${appSession.state.customLogoDataUrl}" alt="Logotipo NUMIA" class="${sizeClass} rounded-xl object-contain bg-white/10 p-0.5 flex-shrink-0" />`;
   }
-  return `<div class="${sizeClass} flex-shrink-0">${DEFAULT_LOGO_SVG}</div>`;
+  return `<img src="./assets/icons/icon-192x192.png" alt="Logotipo oficial de NUMIA" class="${sizeClass} rounded-xl object-cover shadow-sm flex-shrink-0" onerror="this.outerHTML=DEFAULT_LOGO_SVG" />`;
 }
 
 function applyThemeMode() {
@@ -231,21 +234,24 @@ function renderTopHeader() {
             <span>🔥</span>
             <span>${appSession.state.streak}</span>
           </div>
-          <label class="cursor-pointer px-2.5 py-1.5 rounded-xl numia-elevated text-xs font-semibold hover:border-purple-500 transition flex items-center gap-1.5" title="Cargar imagen del logotipo oficial de NUMIA (.png, .svg, .jpg)">
-            <span>🖼️ Logo</span>
-            <input type="file" id="numia-logo-upload" accept="image/*" class="hidden" />
-          </label>
-          <button type="button" data-action="toggle-sound" class="p-2 rounded-xl numia-elevated text-xs font-semibold hover:border-purple-500" title="Activar o silenciar efectos de sonido">
+          <button type="button" data-action="toggle-sound" class="p-2 rounded-xl numia-elevated text-xs font-semibold hover:border-purple-500 min-w-[36px] min-h-[36px] flex items-center justify-center" title="Activar o silenciar efectos de sonido" aria-label="Activar o silenciar sonido">
             ${appSession.state.soundEnabled ? '🔊' : '🔇'}
           </button>
-          <button type="button" data-action="toggle-theme" class="p-2 rounded-xl numia-elevated text-xs font-semibold hover:border-purple-500" title="Cambiar entre modo claro y oscuro">
+          <button type="button" data-action="toggle-theme" class="p-2 rounded-xl numia-elevated text-xs font-semibold hover:border-purple-500 min-w-[36px] min-h-[36px] flex items-center justify-center" title="Cambiar entre modo claro y oscuro" aria-label="Cambiar tema claro u oscuro">
             ${appSession.state.darkMode ? '☀️' : '🌙'}
+          </button>
+          <button type="button" data-action="toggle-mobile-menu"
+            aria-expanded="${appSession.mobileMenuOpen ? 'true' : 'false'}"
+            aria-controls="numia-mobile-nav"
+            aria-label="${appSession.mobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}"
+            class="lg:hidden p-2 rounded-xl numia-elevated text-sm font-bold hover:border-purple-500 min-w-[40px] min-h-[40px] flex items-center justify-center">
+            ${appSession.mobileMenuOpen ? '✕' : '☰'}
           </button>
         </div>
       </div>
 
-      <!-- Barra de navegación principal adaptable -->
-      <nav aria-label="Navegación principal de NUMIA" class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto">
+      <!-- Barra de navegación principal en escritorio -->
+      <nav aria-label="Navegación principal de NUMIA" class="hidden lg:block max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto">
         <div class="flex items-center gap-1.5 min-w-max">
           ${navItems.map(item => {
             const active = appSession.currentView === item.id || (appSession.currentView === 'lesson' && item.id === 'curriculum');
@@ -262,6 +268,28 @@ function renderTopHeader() {
           }).join('')}
         </div>
       </nav>
+
+      <!-- Menú hamburguesa desplegable para móviles y tablets -->
+      ${appSession.mobileMenuOpen ? `
+        <nav id="numia-mobile-nav" aria-label="Navegación móvil de NUMIA" class="lg:hidden border-t border-purple-100 dark:border-purple-900/50 px-4 py-3 bg-white/95 dark:bg-[#160d29]/95">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${navItems.map(item => {
+              const active = appSession.currentView === item.id || (appSession.currentView === 'lesson' && item.id === 'curriculum');
+              return `
+                <button type="button" data-action="nav" data-view="${item.id}"
+                  class="px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-bold text-left transition flex items-center justify-between ${
+                    active
+                      ? 'numia-btn-primary text-white'
+                      : 'numia-elevated text-slate-700 dark:text-purple-100 hover:border-purple-500'
+                  }">
+                  <span>${item.label}</span>
+                  ${active ? '<span>●</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </nav>
+      ` : ''}
     </header>
   `;
 }
@@ -269,6 +297,11 @@ function renderTopHeader() {
 function renderWelcomeView() {
   const allTopics = getAllTopicsFlat();
   const totalExercises = allTopics.reduce((acc, t) => acc + (t.exercises ? t.exercises.length : 0), 0);
+  const curatedExercises = allTopics.reduce((acc, t) => {
+    const exs = t.exercises || [];
+    return acc + exs.filter(e => e.curated !== false && !(e.origin || '').toLowerCase().includes('procedural')).length;
+  }, 0);
+  const proceduralTopics = allTopics.filter(t => typeof NUMIA_ADVANCED_GENERATORS !== 'undefined' && Boolean(NUMIA_ADVANCED_GENERATORS[t.id])).length;
 
   return `
     <section class="view-animate space-y-8">
@@ -307,7 +340,7 @@ function renderWelcomeView() {
                 ${getLogoHtml('w-16 h-16')}
                 <div>
                   <div class="text-xs uppercase tracking-wider text-purple-200 font-bold">Identidad & Motor</div>
-                  <div class="text-xl font-extrabold">Sistema NUMIA v1.0</div>
+                  <div class="text-xl font-extrabold">Sistema NUMIA 2.0</div>
                   <div class="text-xs text-purple-200">Trazabilidad 100% Documental</div>
                 </div>
               </div>
@@ -321,12 +354,12 @@ function renderWelcomeView() {
                   <div class="text-xs text-purple-200">Temas y progresiones mapeados</div>
                 </div>
                 <div class="rounded-xl bg-black/20 p-3">
-                  <div class="text-2xl font-extrabold">${totalExercises}+</div>
-                  <div class="text-xs text-purple-200">Reactivos interactivos multi-formato</div>
+                  <div class="text-2xl font-extrabold">${curatedExercises}</div>
+                  <div class="text-xs text-purple-200">Reactivos curados y auditados</div>
                 </div>
                 <div class="rounded-xl bg-black/20 p-3">
-                  <div class="text-2xl font-extrabold">2D</div>
-                  <div class="text-xs text-purple-200">Simulador vectorial y funcional</div>
+                  <div class="text-2xl font-extrabold">${proceduralTopics}</div>
+                  <div class="text-xs text-purple-200">Temas con generador procedural</div>
                 </div>
               </div>
             </div>
@@ -393,6 +426,70 @@ function renderWelcomeView() {
               `).join('')}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Transparencia Académica: Banco Curado vs. Generación Procedural -->
+      <div class="numia-surface rounded-2xl p-6 space-y-3 border-l-4 border-violet-600">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold">Transparencia Académica: Contenido Curado vs. Generado</h2>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200">Auditoría Abierta</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-emerald-700 dark:text-emerald-300">✓ Banco de Ejercicios Curados (${curatedExercises} reactivos)</div>
+            <p class="text-slate-600 dark:text-purple-200/80 leading-relaxed">
+              Reactivos revisados manualmente con enunciado claro, respuesta comprobada, procedimiento paso a paso y retroalimentación específica (1.º, 2.º, 3.º, 4.º, 5.º y 6.º semestre).
+            </p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">⚡ Ejercicios Generados Automáticamente (${proceduralTopics} temas)</div>
+            <p class="text-slate-600 dark:text-purple-200/80 leading-relaxed">
+              Cada ejercicio generado por algoritmo se etiqueta explícitamente como <em>Generador Procedural</em> para ofrecer práctica ilimitada sin confundirse con el banco revisado manualmente.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nueva Sección: Próximas versiones de NUMIA -->
+      <div class="numia-surface rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-300">Hoja de Ruta · Funciones Futuras</span>
+            <h2 class="text-xl font-extrabold">Próximas versiones de NUMIA</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+            Próximamente (En planeación)
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-purple-200/80 leading-relaxed">
+          Actualmente tu progreso vive de forma local y privada en este navegador. Las siguientes capacidades están planificadas para futuras versiones de la plataforma:
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">🎬 Biblioteca de videos educativos</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Cápsulas visuales paso a paso integradas por semestre y progresión.</p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">👤 Sistema de cuentas de usuario</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Registro e inicio de sesión individual para estudiantes.</p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">☁️ Sincronización entre dispositivos</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Respaldo en la nube de XP, rachas, insignias y lecciones completadas.</p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">👩‍🏫 Área para docentes</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Panel para grupos escolares, asignación de prácticas y revisión.</p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">📊 Herramientas de seguimiento académico</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Reportes diagnósticos comparativos por grupo y parcial.</p>
+          </div>
+          <div class="p-4 rounded-xl numia-elevated space-y-1">
+            <div class="font-extrabold text-purple-700 dark:text-purple-300">🧪 Nuevos recursos interactivos</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Simuladores geométricos 3D, graficador de cónicas y estadística en vivo.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -583,6 +680,11 @@ function renderCurriculumView() {
         </div>
         <h1 class="text-2xl font-extrabold">${sem.courseName}</h1>
         <p class="text-sm text-slate-600 dark:text-purple-200/80 leading-relaxed">${sem.description}</p>
+        ${sem.number === 1 ? `
+          <div class="p-3 rounded-xl numia-elevated text-xs text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
+            <strong>ℹ️ Nota sobre la numeración (M1-01 → M1-03 → M1-05):</strong> La numeración de las lecciones agrupa dos temas por unidad. Por eso, los identificadores avanzan de dos en dos.
+          </div>
+        ` : ''}
       </div>
 
       <!-- Unidades y Temas del Semestre -->
@@ -614,7 +716,7 @@ function renderCurriculumView() {
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-purple-100/80 dark:border-purple-900/40">
                       <span class="text-xs font-bold ${doneInfo ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
-                        ${doneInfo ? `✓ Completado (${doneInfo.bestAccuracy}% precisión)` : `${topic.exercises.length} ejercicios interactivos`}
+                        ${doneInfo ? `✓ Completado (${doneInfo.bestAccuracy}% precisión)` : `${topic.exercises.length} ${topic.exercises.length === 1 ? 'ejercicio interactivo' : 'ejercicios interactivos'}`}
                       </span>
                       <button type="button" data-action="open-topic" data-topic="${topic.id}" class="numia-btn-primary px-4 py-2 rounded-xl text-xs font-bold">
                         ${doneInfo ? 'Repasar Lección' : 'Iniciar Lección →'}
@@ -841,7 +943,16 @@ function renderInteractiveExerciseCard(topic, ex, exIdx, totalEx) {
             Formato: ${typeBadgeMap[ex.type] || ex.type}
           </span>
         </div>
-        <span class="text-xs font-mono text-slate-500 dark:text-purple-300/70">Origen: ${ex.origin}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+            ex.curated !== false && !(ex.origin || '').toLowerCase().includes('procedural')
+              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+              : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+          }">
+            ${ex.curated !== false && !(ex.origin || '').toLowerCase().includes('procedural') ? '✓ Curado y Revisado' : '⚡ Generado Proceduralmente'}
+          </span>
+          <span class="text-xs font-mono text-slate-500 dark:text-purple-300/70">${ex.origin}</span>
+        </div>
       </div>
 
       <!-- Enunciado del Reactivo -->
@@ -884,6 +995,11 @@ function renderInteractiveExerciseCard(topic, ex, exIdx, totalEx) {
           ${!appSession.exerciseSubmitted && appSession.hintLevelShown < hints.length ? `
             <button type="button" data-action="request-hint" class="px-3.5 py-2.5 rounded-xl numia-elevated text-xs font-bold text-amber-700 dark:text-amber-300 hover:border-amber-500">
               💡 Solicitar Pista (${appSession.hintLevelShown}/${hints.length})
+            </button>
+          ` : ''}
+          ${typeof NUMIA_ADVANCED_GENERATORS !== 'undefined' && NUMIA_ADVANCED_GENERATORS[topic.id] ? `
+            <button type="button" data-action="generate-procedural-ex" class="px-3 py-2 rounded-xl numia-elevated text-xs font-bold text-purple-700 dark:text-purple-300 hover:border-purple-500">
+              ⚡ Nuevo ejercicio procedural
             </button>
           ` : ''}
         </div>
@@ -1277,11 +1393,38 @@ function renderChallengeView() {
 function renderGlossaryView() {
   const q = (appSession.glossarySearch || '').toLowerCase().trim();
   const cat = appSession.glossaryCategory || 'Todos';
+
   const filteredGlossary = NUMIA_CURRICULUM.glossary.filter(item => {
     const matchCat = cat === 'Todos' || item.category === cat;
-    const matchQ = !q || item.term.toLowerCase().includes(q) || item.definition.toLowerCase().includes(q);
+    const matchQ = !q ||
+      item.term.toLowerCase().includes(q) ||
+      item.definition.toLowerCase().includes(q) ||
+      (item.category || '').toLowerCase().includes(q) ||
+      (item.source || '').toLowerCase().includes(q);
     return matchCat && matchQ;
   });
+
+  const filteredFormulary = NUMIA_CURRICULUM.formulary.map(block => {
+    const matchBlockCat = cat === 'Todos' || (block.category || '').toLowerCase().includes(cat.toLowerCase()) ||
+      (cat === 'Matemáticas I' && (block.source || '').includes('DOC-01')) ||
+      (cat === 'Pensamiento Matemático II' && (block.source || '').includes('DOC-03')) ||
+      (cat === 'Temas Selectos de Matemáticas II' && (block.source || '').includes('DOC-05'));
+    if (!matchBlockCat) return null;
+    const matchingFormulas = (block.formulas || []).filter(f => {
+      if (!q) return true;
+      return (
+        (f.name || '').toLowerCase().includes(q) ||
+        (f.note || '').toLowerCase().includes(q) ||
+        (f.expression || '').toLowerCase().includes(q) ||
+        (block.category || '').toLowerCase().includes(q) ||
+        (block.source || '').toLowerCase().includes(q)
+      );
+    });
+    if (matchingFormulas.length === 0) return null;
+    return { ...block, formulas: matchingFormulas };
+  }).filter(Boolean);
+
+  const totalMatchingFormulas = filteredFormulary.reduce((acc, b) => acc + b.formulas.length, 0);
 
   return `
     <section class="view-animate space-y-6">
@@ -1291,11 +1434,12 @@ function renderGlossaryView() {
             <h1 class="text-2xl font-extrabold">Formulario Oficial y Glosario Matemático</h1>
             <p class="text-xs text-slate-500 dark:text-purple-300/75">Extraído de DOC-01, DOC-03, DOC-04 y el Glosario Documental de DOC-05</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input id="numia-glossary-search" type="search" value="${appSession.glossarySearch.replace(/"/g, '&quot;')}"
-              placeholder="Buscar concepto o fórmula..."
-              class="px-3.5 py-2 rounded-xl numia-elevated text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
-            <select id="numia-glossary-cat" class="px-3 py-2 rounded-xl numia-elevated text-xs sm:text-sm font-semibold">
+              placeholder="Buscar término, definición o fórmula..."
+              aria-label="Buscar en glosario y formulario"
+              class="w-full sm:w-64 px-3.5 py-2 rounded-xl numia-elevated text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            <select id="numia-glossary-cat" aria-label="Filtrar por materia" class="w-full sm:w-auto px-3 py-2 rounded-xl numia-elevated text-xs sm:text-sm font-semibold">
               ${['Todos', 'Matemáticas I', 'Pensamiento Matemático II', 'Temas Selectos de Matemáticas II'].map(c => `
                 <option value="${c}" ${cat === c ? 'selected' : ''}>${c}</option>
               `).join('')}
@@ -1304,45 +1448,60 @@ function renderGlossaryView() {
         </div>
       </div>
 
-      <!-- Tarjetas del Formulario Oficial -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        ${NUMIA_CURRICULUM.formulary.map(block => `
-          <div class="numia-surface rounded-2xl p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-purple-100 dark:border-purple-900/40 pb-2">
-              <h2 class="font-extrabold text-base text-purple-700 dark:text-purple-300">${block.category}</h2>
-              <span class="text-[11px] font-mono text-slate-400">${block.source}</span>
-            </div>
-            <div class="space-y-2">
-              ${block.formulas.map(f => `
-                <div class="p-3 rounded-xl numia-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <div>
-                    <div class="text-xs font-bold">${f.name}</div>
-                    <div class="text-[11px] text-slate-500 dark:text-purple-300/70">${f.note}</div>
-                  </div>
-                  <div class="math-formula text-xs sm:text-sm font-extrabold text-purple-700 dark:text-purple-200 bg-purple-100/60 dark:bg-purple-950 px-2.5 py-1 rounded-lg self-start sm:self-center">
-                    ${f.expression}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+      <!-- Tarjetas del Formulario Oficial (Filtradas dinámicamente) -->
+      <div class="space-y-3">
+        <h2 class="text-lg font-extrabold px-1">Tarjetas de Fórmulas (${totalMatchingFormulas})</h2>
+        ${filteredFormulary.length === 0 ? `
+          <div class="numia-surface rounded-2xl p-6 text-xs sm:text-sm text-slate-500 dark:text-purple-300/75">
+            No se encontraron fórmulas que coincidan con «${appSession.glossarySearch}».
           </div>
-        `).join('')}
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${filteredFormulary.map(block => `
+              <div class="numia-surface rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-purple-100 dark:border-purple-900/40 pb-2">
+                  <h3 class="font-extrabold text-base text-purple-700 dark:text-purple-300">${block.category}</h3>
+                  <span class="text-[11px] font-mono text-slate-400">${block.source}</span>
+                </div>
+                <div class="space-y-2">
+                  ${block.formulas.map(f => `
+                    <div class="p-3 rounded-xl numia-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-bold">${f.name}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-purple-300/70">${f.note}</div>
+                      </div>
+                      <div class="math-formula text-xs sm:text-sm font-extrabold text-purple-700 dark:text-purple-200 bg-purple-100/60 dark:bg-purple-950 px-2.5 py-1 rounded-lg self-start sm:self-center">
+                        ${f.expression}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
       </div>
 
       <!-- Glosario Filtrable -->
       <div class="numia-surface rounded-2xl p-6 space-y-4">
         <h2 class="text-lg font-extrabold">Glosario de Términos (${filteredGlossary.length})</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          ${filteredGlossary.map(item => `
-            <div class="p-4 rounded-xl numia-elevated space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-extrabold text-sm text-purple-700 dark:text-purple-300">${item.term}</span>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40">${item.source}</span>
+        ${filteredGlossary.length === 0 ? `
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-purple-300/75">
+            No se encontraron términos que coincidan con «${appSession.glossarySearch}».
+          </p>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filteredGlossary.map(item => `
+              <div class="p-4 rounded-xl numia-elevated space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-purple-700 dark:text-purple-300">${item.term}</span>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40">${item.source}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-purple-200/80 leading-relaxed">${item.definition}</p>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-purple-200/80 leading-relaxed">${item.definition}</p>
-            </div>
-          `).join('')}
-        </div>
+            `).join('')}
+          </div>
+        `}
       </div>
     </section>
   `;
@@ -1483,11 +1642,34 @@ function renderDocsView() {
             <p class="text-slate-600 dark:text-purple-200/75">Abre <span class="math-formula">js/data/curriculum.js</span> y añade un objeto al arreglo <span class="math-formula">exercises</span> de cualquier tema indicando <span class="math-formula">type</span>, <span class="math-formula">prompt</span>, <span class="math-formula">answer</span> y <span class="math-formula">explanation</span>.</p>
           </div>
           <div class="p-4 rounded-xl numia-elevated space-y-1">
-            <div class="font-bold">Paso 3: Despliegue en Netlify</div>
-            <p class="text-slate-600 dark:text-purple-200/75">Arrastra la carpeta descomprimida directamente a <strong>app.netlify.com/drop</strong>. Al ser HTML5/CSS3/JS nativo sin pasos de compilación pesada, queda en línea al instante.</p>
+            <div class="font-bold">Paso 3: Publicación en GitHub Pages</div>
+            <p class="text-slate-600 dark:text-purple-200/75">Sube el repositorio a GitHub y activa <strong>GitHub Pages</strong> desde la rama principal. Todas las rutas son relativas y compatibles con despliegue estático.</p>
           </div>
         </div>
       </div>
+
+      <!-- Área Administrativa: Personalización de Identidad Visual (oculta de la barra pública) -->
+      <details class="numia-surface rounded-2xl p-6">
+        <summary class="cursor-pointer font-extrabold text-sm text-purple-700 dark:text-purple-300">
+          ⚙️ Área Administrativa — Personalización del Logotipo de NUMIA
+        </summary>
+        <div class="mt-4 space-y-3 text-xs sm:text-sm">
+          <p class="text-slate-600 dark:text-purple-200/80">
+            Por defecto la plataforma utiliza el icono oficial de NUMIA. Este control se mantiene únicamente en el área de auditoría/administración para pruebas locales del equipo desarrollador.
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer px-4 py-2 rounded-xl numia-elevated text-xs font-bold hover:border-purple-500 transition inline-flex items-center gap-2">
+              <span>🖼️ Cargar logotipo alternativo (.png, .svg, .jpg)</span>
+              <input type="file" id="numia-logo-upload" accept="image/*" class="hidden" />
+            </label>
+            ${appSession.state.customLogoDataUrl ? `
+              <button type="button" data-action="reset-custom-logo" class="px-4 py-2 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold">
+                Restaurar icono oficial de NUMIA
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      </details>
     </section>
   `;
 }
@@ -1518,9 +1700,9 @@ function renderApp() {
       <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         ${mainContent}
       </main>
-      <footer class="numia-surface border-t py-4 px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-purple-300/70">
+      <footer class="numia-surface numia-footer border-t py-4 px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-purple-300/70">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span><strong>PROYECTO NUMIA</strong> — Plataforma Educativa de Matemáticas para Preparatoria (1.º a 6.º Semestre)</span>
+          <span>© 2026 <strong>PROYECTO NUMIA</strong> — Plataforma Educativa de Matemáticas para Preparatoria (1.º a 6.º Semestre)</span>
           <span>HTML5 · CSS3 · JavaScript ES6+ · Trazabilidad Académica Verificada</span>
         </div>
       </footer>
@@ -1708,9 +1890,13 @@ function initNumiaEvents() {
     if (!btn) return;
     const action = btn.getAttribute('data-action');
 
-    if (action === 'nav') {
+    if (action === 'toggle-mobile-menu') {
+      appSession.mobileMenuOpen = !appSession.mobileMenuOpen;
+      renderApp();
+    } else if (action === 'nav') {
       const targetView = btn.getAttribute('data-view');
       appSession.currentView = targetView;
+      appSession.mobileMenuOpen = false;
       if (targetView === 'lab') {
         appSession.state.labExplored = true;
         checkAndUnlockBadges();
@@ -1762,6 +1948,23 @@ function initNumiaEvents() {
     } else if (action === 'request-hint') {
       appSession.hintLevelShown += 1;
       numi.setState('confused', 3000);
+      renderApp();
+    } else if (action === 'generate-procedural-ex') {
+      const topic = getTopicById(appSession.activeTopicId);
+      if (typeof generateFreshTopicExercise === 'function') {
+        const fresh = generateFreshTopicExercise(topic.id);
+        if (fresh) {
+          topic.exercises.push(fresh);
+          appSession.activeExerciseIdx = topic.exercises.length - 1;
+          resetExerciseInputs(fresh);
+          numi.setState('alert', 1200);
+          renderApp();
+        }
+      }
+    } else if (action === 'reset-custom-logo') {
+      appSession.state.customLogoDataUrl = null;
+      saveState(appSession.state);
+      showToast('Icono oficial de NUMIA restaurado.', 'success');
       renderApp();
     } else if (action === 'submit-exercise') {
       handleExerciseSubmit();

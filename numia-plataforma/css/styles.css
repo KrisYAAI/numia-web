@@ -40,13 +40,18 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   background-color: var(--bg-app);
   color: var(--text-main);
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -75,7 +80,7 @@ body {
 .dark .numia-gradient-text {
   background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 50%, #f3e8ff 100%);
   -webkit-background-clip: text;
-   background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -109,6 +114,12 @@ body {
 .math-formula {
   font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.numia-lab-canvas {
+  touch-action: none;
+  cursor: crosshair;
 }
 
 @keyframes fadeInSlide {
@@ -142,19 +153,25 @@ body {
   }
 }
 
-
 .numi-mascot-container {
   position: fixed;
   bottom: 20px;
   right: 24px;
-  width: 155px;
-  height: 155px;
+  width: 145px;
+  height: 145px;
   z-index: 1000;
   cursor: pointer;
   user-select: none;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.numi-mascot-container.is-scrolling {
+  opacity: 0.18;
+  transform: translateY(14px) scale(0.92);
+  pointer-events: none;
 }
 
 .numi-sprite {
@@ -293,15 +310,15 @@ body {
 
 .zero-speech-bubble {
   position: absolute;
-  bottom: 148px;
+  bottom: 142px;
   right: 4px;
-  width: 210px;
+  width: 215px;
   background: #09090b;
   color: #ffffff;
   border: 2px solid #ffffff;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
   padding: 8px 10px;
-  font-family: monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   line-height: 1.35;
   pointer-events: none;
@@ -317,7 +334,7 @@ body {
 }
 
 .zero-speech-bubble::after {
-  content:'';
+  content: '';
   position: absolute;
   bottom: -8px;
   right: 36px;
@@ -345,7 +362,7 @@ body {
 .ut-gameover-title {
   font-size: clamp(2.2rem, 6vw, 4rem);
   font-weight: 900;
-  letter-spacing: 0.18rem; 
+  letter-spacing: 0.18rem;
   color: #ffffff;
   text-shadow: 0 4px 0 #dc2626;
   margin-bottom: 12px;
@@ -419,4 +436,42 @@ body {
 body:has(#ut-gameover-overlay) .numi-mascot-container {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ==========================================================================
+   Adaptación Responsive (Móviles 360px - 767px y Tablets)
+   ========================================================================== */
+@media (max-width: 767px) {
+  .numi-mascot-container {
+    width: 78px;
+    height: 78px;
+    bottom: 12px;
+    right: 12px;
+  }
+
+  .zero-speech-bubble {
+    bottom: 86px;
+    right: 0;
+    width: min(200px, calc(100vw - 28px));
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+
+  .zero-speech-bubble::after {
+    right: 22px;
+  }
+
+  .numia-footer {
+    padding-bottom: 5.5rem;
+  }
+
+  .ut-hearts-bar {
+    gap: 6px;
+    padding: 4px 10px;
+  }
+
+  .ut-heart-slot {
+    width: 22px;
+    height: 22px;
+  }
 }

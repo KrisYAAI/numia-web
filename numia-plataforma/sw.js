@@ -1,12 +1,21 @@
-const CACHE_NAME = 'numia-offline-v2';
+const CACHE_NAME = 'numia-offline-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './favicon.ico',
   './css/styles.css',
   './assets/Vendor/tailwindcss.js',
   './assets/Fonts/DTM.ttf',
+  './assets/numia-logo.svg',
+  './assets/icons/favicon-16x16.png',
+  './assets/icons/favicon-32x32.png',
+  './assets/icons/apple-touch-icon.png',
+  './assets/icons/icon-192x192.png',
+  './assets/icons/icon-512x512.png',
+  './js/config/zero-messages.js',
   './js/data/curriculum.js',
+  './js/data/curatedContent.js',
   './js/data/curriculumAdvanced.js',
   './js/services/storage.js',
   './js/engine/evaluator.js',

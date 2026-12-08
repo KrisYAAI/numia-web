@@ -13,6 +13,7 @@ class NumiMascot {
     this.currentState = 'idle';
     this.revertTimer = null;
     this.idleSleepTimer = null;
+    this.scrollTimer = null;
     this.sleepTimeoutMs = 20000;
     this.audioCtx = null;
 
@@ -33,6 +34,7 @@ class NumiMascot {
     this.container = document.createElement('div');
     this.container.className = 'numi-mascot-container numi-state-idle';
     this.container.setAttribute('title', '¡Hola! Soy Zero');
+    this.container.setAttribute('aria-label', 'Mascota Zero de NUMIA');
 
     this.img = document.createElement('img');
     this.img.className = 'numi-sprite';
@@ -55,7 +57,7 @@ class NumiMascot {
       }
     });
 
-    ['mousemove', 'keydown', 'click'].forEach((evt) => {
+    ['mousemove', 'keydown', 'click', 'touchstart'].forEach((evt) => {
       window.addEventListener(evt, () => {
         if (this.currentState === 'sleep') {
           this.setState('alert', 1000);
@@ -63,6 +65,19 @@ class NumiMascot {
         this.resetSleepTimer();
       }, { passive: true });
     });
+
+    // En pantallas pequeñas, oculta temporalmente a Zero al hacer scroll para no obstruir botones ni lectura
+    window.addEventListener('scroll', () => {
+      if (window.innerWidth <= 767 && this.container) {
+        this.container.classList.add('is-scrolling');
+        clearTimeout(this.scrollTimer);
+        this.scrollTimer = setTimeout(() => {
+          if (this.container) {
+            this.container.classList.remove('is-scrolling');
+          }
+        }, 650);
+      }
+    }, { passive: true });
   }
 
   // Sintetizador de efectos de sonido 8-bit para Zero
@@ -87,17 +102,15 @@ class NumiMascot {
       gain.connect(this.audioCtx.destination);
 
       if (state === 'happy') {
-        // Arpegio alegre tipo slime saltando
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523.25, now);        // Do5
-        osc.frequency.setValueAtTime(659.25, now + 0.08); // Mi5
-        osc.frequency.setValueAtTime(783.99, now + 0.16); // Sol5
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
         gain.gain.setValueAtTime(0.12, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.start(now);
         osc.stop(now + 0.35);
       } else if (state === 'sad') {
-        // Tono descendente triste
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(320, now);
         osc.frequency.linearRampToValueAtTime(180, now + 0.35);
@@ -106,7 +119,6 @@ class NumiMascot {
         osc.start(now);
         osc.stop(now + 0.38);
       } else if (state === 'confused') {
-        // Doble tono ascendente de duda ("¿hmm?")
         osc.type = 'sine';
         osc.frequency.setValueAtTime(420, now);
         osc.frequency.setValueAtTime(540, now + 0.12);
@@ -115,7 +127,6 @@ class NumiMascot {
         osc.start(now);
         osc.stop(now + 0.28);
       } else if (state === 'alert') {
-        // "¡Boing!" agudo de sorpresa
         osc.type = 'square';
         osc.frequency.setValueAtTime(580, now);
         osc.frequency.exponentialRampToValueAtTime(920, now + 0.12);
@@ -129,6 +140,18 @@ class NumiMascot {
     }
   }
 
+  _getLines() {
+    if (typeof ZERO_MESSAGES !== 'undefined') {
+      return ZERO_MESSAGES;
+    }
+    return {
+      happy: ['¡Muy bien!', 'Sabía que podías', 'A este paso dominarás todo', '¡Increíble trabajo!'],
+      sad: ['No te rindas, mantén tu DETERMINACIÓN', 'Ouch, ese dolió', 'Respira y revisa bien'],
+      confused: ['Hmm, ¿por dónde empezamos?', 'Veamos qué nos da esta pista', 'Analizando variables...'],
+      alert: ['Veo un nuevo reto', '¡Atención! Los retos no paran', 'Siempre atento y alerta']
+    };
+  }
+
   setState(state, durationMs = null) {
     if (!this.states[state]) return;
 
@@ -136,21 +159,15 @@ class NumiMascot {
     this.currentState = state;
 
     this.img.src = `${this.basePath}${this.states[state]}`;
-    this.container.className = `numi-mascot-container numi-state-${state}`;
+    const wasScrolling = this.container.classList.contains('is-scrolling');
+    this.container.className = `numi-mascot-container numi-state-${state}${wasScrolling ? ' is-scrolling' : ''}`;
 
     void this.img.offsetWidth;
 
-    
     this._playSound(state);
-    
-    const lines = {
-      happy: ['Muy bien', 'Sabia que podias', 'A este paso dominaras todo', 'Eres un tipo increible'],
-      sad: ['No te rindas usuario... Manten tu DETERMINACION', 'Ouch, ese dolio', 'Respira y revisa bien'],
-      confused: ['Hmm, ¿por donde empezamos?', 'Veamos que nos da esta pista', 'Analizando Variables...'],
-      alert: ['Veo un nuevo reto', 'Despierta, los retos no paran', 'Siempre atento y alerta']
-    };
-    
-    if (lines[state]) {
+
+    const lines = this._getLines();
+    if (lines[state] && lines[state].length > 0) {
       const msg = lines[state][Math.floor(Math.random() * lines[state].length)];
       this.say(msg, durationMs || 2500);
     }
@@ -162,16 +179,15 @@ class NumiMascot {
     }
   }
 
- say(text, durationMs = 2600) {
-  if (!this.bubble) return;
-  clearTimeout(this.bubbleTimer);
-  this.bubble.textContent = text;
-  this.bubble.classList.add('is-visible');
-  this.bubbleTimer = setTimeout(() => {
-    this.bubble.classList.remove('is-visible');
-  
-  }, durationMs);
- }
+  say(text, durationMs = 2600) {
+    if (!this.bubble) return;
+    clearTimeout(this.bubbleTimer);
+    this.bubble.textContent = text;
+    this.bubble.classList.add('is-visible');
+    this.bubbleTimer = setTimeout(() => {
+      this.bubble.classList.remove('is-visible');
+    }, durationMs);
+  }
 
   resetSleepTimer() {
     clearTimeout(this.idleSleepTimer);

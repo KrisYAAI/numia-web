@@ -7,8 +7,8 @@ function renderVectorLabCanvas(canvas, state) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const rect = canvas.parentElement.getBoundingClientRect();
-  const width = Math.max(300, Math.floor(rect.width));
-  const height = 360;
+  const width = Math.max(260, Math.floor(rect.width));
+  const height = width < 480 ? Math.max(270, Math.min(330, Math.floor(width * 0.88))) : 360;
   canvas.width = width;
   canvas.height = height;
 
@@ -47,13 +47,20 @@ function renderVectorLabCanvas(canvas, state) {
   ctx.lineTo(cx, height);
   ctx.stroke();
 
-  // Etiquetas de cuadrantes
-  ctx.fillStyle = isDark ? 'rgba(196, 181, 253, 0.5)' : 'rgba(91, 33, 182, 0.5)';
-  ctx.font = '600 11px Plus Jakarta Sans, sans-serif';
-  ctx.fillText('Cuadrante I (+,+)', width - 115, 22);
-  ctx.fillText('Cuadrante II (−,+)', 14, 22);
-  ctx.fillText('Cuadrante III (−,−)', 14, height - 12);
-  ctx.fillText('Cuadrante IV (+,−)', width - 118, height - 12);
+  // Etiquetas de cuadrantes adaptadas al ancho disponible
+  ctx.fillStyle = isDark ? 'rgba(196, 181, 253, 0.55)' : 'rgba(91, 33, 182, 0.55)';
+  ctx.font = width < 420 ? '600 10px Plus Jakarta Sans, sans-serif' : '600 11px Plus Jakarta Sans, sans-serif';
+  if (width < 420) {
+    ctx.fillText('I (+,+)', width - 46, 18);
+    ctx.fillText('II (−,+)', 10, 18);
+    ctx.fillText('III (−,−)', 10, height - 10);
+    ctx.fillText('IV (+,−)', width - 50, height - 10);
+  } else {
+    ctx.fillText('Cuadrante I (+,+)', width - 115, 22);
+    ctx.fillText('Cuadrante II (−,+)', 14, 22);
+    ctx.fillText('Cuadrante III (−,−)', 14, height - 12);
+    ctx.fillText('Cuadrante IV (+,−)', width - 118, height - 12);
+  }
 
   function drawArrow(x0, y0, vx, vy, color, label) {
     const x1 = x0 + vx * scale;
@@ -76,8 +83,15 @@ function renderVectorLabCanvas(canvas, state) {
     ctx.closePath();
     ctx.fill();
 
-    ctx.font = '700 12px JetBrains Mono, monospace';
-    ctx.fillText(label, x1 + (vx >= 0 ? 8 : -48), y1 + (vy >= 0 ? -8 : 16));
+    if (label) {
+      ctx.font = width < 420 ? '700 11px JetBrains Mono, monospace' : '700 12px JetBrains Mono, monospace';
+      const labelWidth = ctx.measureText(label).width;
+      let lx = x1 + (vx >= 0 ? 8 : -labelWidth - 8);
+      let ly = y1 + (vy >= 0 ? -8 : 16);
+      lx = Math.max(8, Math.min(width - labelWidth - 8, lx));
+      ly = Math.max(16, Math.min(height - 10, ly));
+      ctx.fillText(label, lx, ly);
+    }
     ctx.restore();
   }
 
@@ -105,7 +119,7 @@ function renderVectorLabCanvas(canvas, state) {
     ctx.strokeStyle = '#10b981';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, 26, 0, -(deg * Math.PI) / 180, true);
+    ctx.arc(cx, cy, Math.min(26, scale * 2.2), 0, -(deg * Math.PI) / 180, true);
     ctx.stroke();
     ctx.restore();
   }
@@ -124,14 +138,47 @@ function renderVectorLabCanvas(canvas, state) {
     const ry = vy + uy;
     drawArrow(cx, cy, rx, ry, '#f59e0b', `R(${rx},${ry})`);
   }
+
+  // Interacción táctil y con puntero para arrastrar el vector v directamente
+  if (!canvas.dataset.pointerBound) {
+    canvas.dataset.pointerBound = '1';
+    let dragging = false;
+
+    const updateVectorFromPointer = (ev) => {
+      const bounds = canvas.getBoundingClientRect();
+      const px = ev.clientX - bounds.left;
+      const py = ev.clientY - bounds.top;
+      const curCx = canvas.width / 2;
+      const curCy = canvas.height / 2;
+      const curScale = Math.min(canvas.width, canvas.height) / 24;
+      const nx = Math.max(-10, Math.min(10, Math.round((px - curCx) / curScale)));
+      const ny = Math.max(-10, Math.min(10, Math.round((curCy - py) / curScale)));
+      if (typeof appSession !== 'undefined' && (appSession.vx !== nx || appSession.vy !== ny)) {
+        appSession.vx = nx;
+        appSession.vy = ny;
+        if (typeof renderApp === 'function') renderApp();
+      }
+    };
+
+    canvas.addEventListener('pointerdown', (ev) => {
+      dragging = true;
+      canvas.setPointerCapture(ev.pointerId);
+      updateVectorFromPointer(ev);
+    });
+    canvas.addEventListener('pointermove', (ev) => {
+      if (dragging) updateVectorFromPointer(ev);
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+  }
 }
 
 function renderFunctionLabCanvas(canvas, state) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const rect = canvas.parentElement.getBoundingClientRect();
-  const width = Math.max(300, Math.floor(rect.width));
-  const height = 360;
+  const width = Math.max(260, Math.floor(rect.width));
+  const height = width < 480 ? Math.max(270, Math.min(330, Math.floor(width * 0.88))) : 360;
   canvas.width = width;
   canvas.height = height;
 
@@ -199,15 +246,21 @@ function renderFunctionLabCanvas(canvas, state) {
       ctx.arc(vxPx, vyPx, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.font = '700 11px JetBrains Mono, monospace';
-      ctx.fillText(`V(${xv.toFixed(1)}, ${yv.toFixed(1)})`, vxPx + 8, vyPx - 8);
+      const label = `V(${xv.toFixed(1)}, ${yv.toFixed(1)})`;
+      const lw = ctx.measureText(label).width;
+      const lx = Math.max(8, Math.min(width - lw - 8, vxPx + 8));
+      const ly = Math.max(16, Math.min(height - 10, vyPx - 8));
+      ctx.fillText(label, lx, ly);
     }
   } else {
     const y0Px = cy - c * scale;
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(cx, y0Px, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.font = '700 11px JetBrains Mono, monospace';
-    ctx.fillText(`(0, ${c})`, cx + 8, y0Px - 8);
+    if (y0Px >= 0 && y0Px <= height) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(cx, y0Px, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText(`(0, ${c})`, cx + 8, Math.max(16, Math.min(height - 10, y0Px - 8)));
+    }
   }
 }

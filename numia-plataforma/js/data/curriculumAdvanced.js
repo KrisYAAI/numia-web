@@ -1455,7 +1455,40 @@ function hydrateAdvancedCurriculum() {
     ]
   };
 
-  // Reemplazar 4.º y 6.º semestre, y enriquecer 5.º semestre con las 6 progresiones del manual
+
+  function applyCuratedToSem(semObj, curatedMap) {
+    if (!curatedMap) return semObj;
+    for (const unit of semObj.units || []) {
+      for (const topic of unit.topics || []) {
+        const cur = curatedMap[topic.id];
+        if (cur) {
+          if (cur.concept) topic.concept = cur.concept;
+          if (cur.rules) topic.rules = cur.rules;
+          if (cur.workedExample) topic.workedExample = cur.workedExample;
+          if (cur.exercises && cur.exercises.length > 0) {
+            const procedural = (topic.exercises || []).slice(0, 1).map(ex => ({
+              ...ex,
+              curated: false,
+              origin: "Generador Procedural NUMIA (Práctica Dinámica)"
+            }));
+            topic.exercises = [...cur.exercises, ...procedural];
+          }
+        }
+      }
+    }
+    return semObj;
+  }
+
+  if (typeof NUMIA_CURATED_CONTENT !== "undefined") {
+    applyCuratedToSem(sem3Data, NUMIA_CURATED_CONTENT.sem3);
+    applyCuratedToSem(sem4Data, NUMIA_CURATED_CONTENT.sem4);
+    applyCuratedToSem(sem6Data, NUMIA_CURATED_CONTENT.sem6);
+    sem3Data.statusBadge = "Banco Curado (30 reactivos) + Generador Procedural";
+    sem4Data.statusBadge = "Banco Curado (21 reactivos) + Generador Procedural";
+    sem6Data.statusBadge = "Banco Curado (21 reactivos) + Generador Procedural · Validación DGETI pendiente";
+  }
+
+  // Reemplazar 3.º, 4.º y 6.º semestre, y enriquecer 5.º semestre con las 6 progresiones del manual
   NUMIA_CURRICULUM.semesters = NUMIA_CURRICULUM.semesters.map((sem) => {
     if (sem.number === 3) return sem3Data;
     if (sem.number === 4) return sem4Data;
@@ -1480,6 +1513,8 @@ function generateFreshTopicExercise(topicId) {
   if (!gen) return null;
   const ex = gen();
   ex.id = `${topicId}-dyn-${Date.now()}-${numiaRandInt(100, 999)}`;
+  ex.curated = false;
+  ex.origin = 'Generador Procedural NUMIA (Práctica Dinámica)';
   return ex;
 }
 
